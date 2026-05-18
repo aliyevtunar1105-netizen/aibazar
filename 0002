@@ -1,0 +1,112 @@
+'use client';
+
+import { useState, FormEvent, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
+import { Navbar } from '@/components/Navbar';
+import { GoogleIcon } from '@/components/GoogleIcon';
+
+function LoginForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackUrl = searchParams.get('callbackUrl') ?? '/dashboard';
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+
+    const res = await signIn('credentials', {
+      email,
+      password,
+      redirect: false,
+    });
+
+    setLoading(false);
+
+    if (res?.error) {
+      setError('E-poçt və ya şifrə yanlışdır');
+      return;
+    }
+    if (res?.ok) {
+      router.push(callbackUrl);
+      router.refresh();
+    }
+  };
+
+  return (
+    <div className="auth-shell">
+      <div className="auth-card glass">
+        <h1>
+          Xoş <span className="gradient-text">gəldin.</span>
+        </h1>
+        <p className="auth-sub">Hesabına daxil ol və AI alətlərinə start ver.</p>
+
+        <button
+          className="btn-google"
+          onClick={() => signIn('google', { callbackUrl })}
+          type="button"
+        >
+          <GoogleIcon />
+          Google ilə davam et
+        </button>
+
+        <div className="auth-divider">VƏ YA</div>
+
+        <form className="auth-form" onSubmit={onSubmit}>
+          <div className="field">
+            <label htmlFor="email">E-poçt</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="siz@misal.az"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="password">Şifrə</label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+          </div>
+
+          {error && <div className="auth-error">{error}</div>}
+
+          <button type="submit" className="btn-primary full" disabled={loading}>
+            {loading ? 'Yoxlanılır...' : 'Daxil ol →'}
+          </button>
+        </form>
+
+        <p className="auth-foot">
+          Hesabın yoxdur? <Link href="/register">Qeydiyyatdan keç</Link>
+        </p>
+      </div>
+    </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <>
+      <Navbar />
+      <Suspense fallback={<div className="auth-shell" />}>
+        <LoginForm />
+      </Suspense>
+    </>
+  );
+}

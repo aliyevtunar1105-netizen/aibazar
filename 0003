@@ -1,0 +1,134 @@
+import { redirect } from 'next/navigation';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth';
+import { Navbar } from '@/components/Navbar';
+import { Footer } from '@/components/Footer';
+import { SignOutButton } from '@/components/SignOutButton';
+
+const STATS = [
+  { label: 'Aktiv alətlər', value: '5', delta: '+2 bu ay' },
+  { label: 'Sorğular', value: '142', delta: '+18% həftəlik' },
+  { label: 'Qənaət saatları', value: '34', delta: '+12 saat' },
+  { label: 'Paket', value: 'Pro', delta: 'Aktiv' },
+];
+
+const TOOLS = [
+  { icon: '🤖', name: 'NeuroChat AZ', desc: 'Azərbaycan dilində chatbot' },
+  { icon: '🎨', name: 'Vizual Studio AI', desc: 'Mətndən şəkil generasiyası' },
+  { icon: '📝', name: 'KontentKit', desc: 'Sosial media kontent' },
+  { icon: '📊', name: 'DataPilot', desc: 'Excel/CSV analizi' },
+  { icon: '🎧', name: 'SəsCloner AZ', desc: 'Səs klonlama' },
+];
+
+const ACTIVITY = [
+  { time: '10:24', text: 'KontentKit ilə 12 post yaradıldı' },
+  { time: '09:51', text: 'DataPilot — yeni hesabat çıxarıldı' },
+  { time: 'Dünən', text: 'NeuroChat AZ üçün 28 müştəri sorğusu emal edildi' },
+  { time: '2 gün öncə', text: 'Pro paketə keçid edildi' },
+];
+
+export default async function DashboardPage() {
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user) {
+    redirect('/login?callbackUrl=/dashboard');
+  }
+
+  const user = session.user;
+  const firstName = (user.name ?? user.email ?? 'İstifadəçi').split(' ')[0];
+  const initials = (user.name ?? user.email ?? '?')
+    .split(/\s+/)
+    .map((s) => s[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  return (
+    <>
+      <Navbar />
+      <div className="dash-shell">
+        <div className="container">
+          <div className="dash-head">
+            <div className="dash-greeting">
+              <span className="kicker">// Dashboard</span>
+              <h1>
+                Salam, <span className="gradient-text">{firstName}</span> 👋
+              </h1>
+              <p>AI alətlərinə tam giriş əldə etdin. Aşağıda fəaliyyət xülasən.</p>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div className="user-pill glass">
+                <div className="user-pill-avatar">
+                  {user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.image} alt={user.name ?? 'avatar'} />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <div className="user-pill-meta">
+                  <strong>{user.name ?? 'İstifadəçi'}</strong>
+                  <span>{user.email}</span>
+                </div>
+              </div>
+              <SignOutButton />
+            </div>
+          </div>
+
+          <div className="dash-grid">
+            {STATS.map((s) => (
+              <div key={s.label} className="dash-stat glass">
+                <div className="label">{s.label}</div>
+                <div className="value">{s.value}</div>
+                <div className="delta">↗ {s.delta}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="dash-panels">
+            <div className="dash-panel glass">
+              <h2>Aktiv alətlər</h2>
+              <div className="dash-tool-list">
+                {TOOLS.map((t) => (
+                  <div key={t.name} className="dash-tool">
+                    <div className="dash-tool-icon">{t.icon}</div>
+                    <div className="dash-tool-body">
+                      <div className="dash-tool-name">{t.name}</div>
+                      <div className="dash-tool-desc">{t.desc}</div>
+                    </div>
+                    <button className="btn-ghost" style={{ padding: '8px 16px', fontSize: '0.82rem' }}>
+                      Aç
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="dash-panel glass">
+              <h2>Son fəaliyyət</h2>
+              <div className="dash-tool-list">
+                {ACTIVITY.map((a, i) => (
+                  <div key={i} className="dash-tool">
+                    <div
+                      className="dash-tool-icon"
+                      style={{ background: 'var(--surface-2)', fontFamily: 'var(--font-mono)', fontSize: '0.75rem' }}
+                    >
+                      {a.time}
+                    </div>
+                    <div className="dash-tool-body">
+                      <div className="dash-tool-name" style={{ fontSize: '0.9rem', fontWeight: 500 }}>
+                        {a.text}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <Footer />
+    </>
+  );
+}
